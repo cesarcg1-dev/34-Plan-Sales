@@ -1,0 +1,23 @@
+# PocketBase local data & backups (contienen datos personales)
+pb_data/
+pb_public/
+pocketbase.exe
+pocketbase.zip
+*.db
+*.db-wal
+*.db-shm
+
+# Frontend / Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db
