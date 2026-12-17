@@ -84,7 +84,7 @@ export async function fetchAllCompassData(year: number): Promise<{
     }),
     pb.collection('channel_outcomes').getFullList<ChannelOutcome>({
       filter: `owner = "${ownerId}" && outcome_date >= "${year}-01-01"`,
-      sort: '-outcome_date,-created',
+      sort: '-outcome_date',
     }),
     pb.collection('app_settings').getFullList<AppSettings>({
       filter: `owner = "${ownerId}"`,
