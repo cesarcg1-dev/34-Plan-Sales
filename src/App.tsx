@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Compass, RefreshCw, Settings, Sliders, TrendingUp } from 'lucide-react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import { Compass, RefreshCw, Settings, Sliders, TrendingUp, LogOut } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { CheckinModal } from './components/CheckinModal';
 import { ConfigView } from './components/ConfigView';
@@ -11,6 +12,7 @@ import {
   ensureDefaultWorkspaceData,
   fetchAllCompassData,
   fetchSetupStatus,
+  logout,
 } from './lib/api';
 import { pb } from './lib/pb';
 import type {
@@ -41,6 +43,7 @@ export function App() {
 
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(56);
   const [plan, setPlan] = useState<AnnualPlan | null>(null);
   const [monthlyTargets, setMonthlyTargets] = useState<MonthlyTarget[]>([]);
   const [logs, setLogs] = useState<DailyActivityLog[]>([]);
@@ -72,6 +75,31 @@ export function App() {
       setCheckingAuth(false);
     }
   }, []);
+
+  const handleLogout = () => {
+    logout();
+    setIsAuthenticated(false);
+    checkInitialAuth();
+  };
+
+  const startSidebarDrag = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+    const min = 56;
+    const max = 320;
+    const onMove = (ev: MouseEvent) => {
+      const dx = ev.clientX - startX;
+      const next = Math.min(max, Math.max(min, startWidth + dx));
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   const loadWorkspaceData = useCallback(async () => {
     if (!pb.authStore.isValid) return;
@@ -126,7 +154,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
-      <div className="max-w-md mx-auto min-h-screen flex flex-col bg-slate-50 shadow-sm">
+      <div className="min-h-screen flex flex-col bg-slate-50 shadow-sm" style={{ marginLeft: sidebarWidth }}>
         {/* Top App Bar */}
         <header className="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800">
           <div className="flex items-center gap-2">
@@ -222,32 +250,45 @@ export function App() {
           )}
         </main>
 
-        {/* Bottom Tab Bar (4 pestañas exactas) */}
+        {/* Side Bar (4 pestañas exactas + botón de salida) */}
         <nav
-          aria-label="Navegación principal"
-          className="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none"
+          aria-label="Navegación lateral"
+          className="fixed left-0 top-0 bottom-0 z-30 bg-white border-r border-slate-200 flex flex-col pointer-events-auto shadow-lg"
+          style={{ width: sidebarWidth }}
         >
-          <div className="w-full max-w-md bg-white border-t border-slate-200 grid grid-cols-4 pointer-events-auto shadow-lg">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[58px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition cursor-pointer ${
-                    active
-                      ? 'text-amber-600 bg-amber-50/60'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <Icon className={`w-5 h-5 ${active ? 'stroke-[2.5]' : ''}`} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div
+            className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-amber-300/60 z-10"
+            onMouseDown={startSidebarDrag}
+            aria-label="Ajustar ancho de la barra lateral"
+            role="separator"
+          />
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[58px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition cursor-pointer ${
+                  active
+                    ? 'text-amber-600 bg-amber-50/60'
+                    : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${active ? 'stroke-[2.5]' : ''}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="min-h-[58px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer border-t border-slate-200"
+          >
+            <LogOut className="w-5 h-5" />
+            <span>Cerrar sesión</span>
+          </button>
         </nav>
 
         {/* Modals */}
